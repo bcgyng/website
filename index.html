@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ben Young</title>
+<meta name="claude:search" content="A personal portfolio website for a computer science student, with a live interactive pathfinding visualiser and a working command-line terminal. Visitors can draw walls on a grid and race A*, Dijkstra and breadth-first search, type commands to learn about the student, and read skills, education and experience. Dark navy developer portfolio with pink and sky-blue accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident, precise, a little playful — an engineer showing working, not adjectives.
+   IDEA: a lab bench — the page behaves like an instrument you can operate.
+   PICTURE: a live pathfinding grid in the hero, searching a maze in real time.
+   COLOUR and TYPE: deep sea #0a2540, sky #8fd3ff, white, signal pink #ff5c8a; Hanken Grotesk 300 large + mono for the machine.
+   LAYOUT: full-width strips on one axis; hero tallest, then about, terminal, skills, education, experience, contact. */
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0d2d4d;--line:#1d4469;--ink:#f3f7fb;--mute:#a8bfd6;--sky:#8fd3ff;--pink:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip}
+a{color:var(--sky)}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h2{font-weight:300;font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 28px;text-wrap:balance}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,select{font:600 15px 'Hanken Grotesk',sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 16px;cursor:pointer}
+button:hover,select:hover{border-color:var(--sky)}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:10;background:rgba(10,37,64,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(5vw,16px);flex-wrap:wrap}
+.logo{font-weight:700;color:var(--ink);text-decoration:none;font-size:19px}
+.logo span{color:var(--pink)}
+.links{display:flex;gap:4px;flex-wrap:wrap}
+.links a{color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:8px;font-size:15px}
+.links a:hover{color:var(--ink);background:var(--bg2)}
+</style>
+<nav><div class="wrap">
+  <a class="logo" href="#top">ben<span>.</span>young</a>
+  <div class="links"><a href="#about">About</a><a href="#terminal">Terminal</a><a href="#skills">Skills</a><a href="#education">Education</a><a href="#experience">Experience</a><a href="#contact">Contact</a></div>
+</div></nav>
+
+<style>
+.hero{padding-top:clamp(36px,5vw,72px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-weight:300;font-size:clamp(48px,7vw,92px);line-height:1;margin:0 0 18px;letter-spacing:-.02em}
+.hero h1 b{font-weight:700}
+.lead{font-size:clamp(18px,1.8vw,21px);color:var(--mute);margin:0 0 26px;max-width:34ch}
+.lead strong{color:var(--ink);font-weight:600}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.cta a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:600;text-decoration:none}
+.cta .p{background:var(--pink);color:#fff}
+.cta .s{border:1px solid var(--line);color:var(--ink)}
+.lab{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 30px 60px -30px #000a}
+.grid{position:relative;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:#071d33;touch-action:none;cursor:crosshair}
+.grid canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.ctrl .go{background:var(--pink);border-color:var(--pink);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{background:#071d33;border-radius:10px;padding:8px 12px}
+.stat small{display:block;color:var(--mute);font-size:13px}
+.stat b{font:600 20px 'JetBrains Mono',monospace;color:var(--sky)}
+.hint{font-size:13px;color:var(--mute);margin:10px 2px 0}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}}
+</style>
+<header class="band hero" id="top"><div class="wrap">
+  <div>
+    <h1>Ben<br><b>Young</b></h1>
+    <p class="lead"><strong>MEng Computer Science at Durham University</strong>, focused on software engineering, algorithms and data science. Graduating 2027.</p>
+    <div class="cta"><a class="p" href="#contact">Get in touch</a><a class="s" href="#terminal">Open the terminal</a></div>
+  </div>
+  <div class="lab" aria-label="Interactive pathfinding visualiser">
+    <div class="grid" id="grid"><canvas id="cv"></canvas></div>
+    <div class="ctrl">
+      <label class="sr" for="algo" style="position:absolute;left:-9999px">Algorithm</label>
+      <select id="algo"><option value="astar">A* search</option><option value="dijkstra">Dijkstra</option><option value="bfs">Breadth-first</option><option value="greedy">Greedy best-first</option></select>
+      <button class="go" id="run">Run</button>
+      <button id="maze">New maze</button>
+      <button id="clear">Clear walls</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Nodes explored</small><b id="sv">0</b></div>
+      <div class="stat"><small>Path length</small><b id="sp">–</b></div>
+      <div class="stat"><small>Compute time</small><b id="st">–</b></div>
+    </div>
+    <p class="hint">Drag on the grid to draw or erase walls, then run each algorithm and compare how much of the maze it explores.</p>
+  </div>
+</div></header>
+
+<style>
+.about{background:var(--bg2);border-block:1px solid var(--line)}
+.about .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px)}
+.about p{margin:0 0 16px;max-width:62ch}
+.facts{display:grid;gap:14px;align-content:start}
+.fact{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.fact span{color:var(--mute)}
+@media(max-width:760px){.about .wrap{grid-template-columns:1fr}.fact{grid-template-columns:1fr;gap:2px}}
+</style>
+<section class="band about" id="about"><div class="wrap">
+  <div>
+    <h2>About me</h2>
+    <p>I'm a Computer Science student at Durham University with strong analytical and problem-solving skills. I enjoy taking theoretical ideas from algorithms, data science and software engineering and turning them into things that solve real problems.</p>
+    <p>I work well in a team and on my own, and I'm committed to learning continuously, both academically and professionally. Alongside my degree I've worked as an independent delivery driver since 2023, which has taught me to stay organised and reliable under pressure.</p>
+  </div>
+  <div class="facts">
+    <div class="fact"><span>Studying</span><div>MEng (Hons) Computer Science, Durham University</div></div>
+    <div class="fact"><span>Expected</span><div>On track for a 2:1 or above, graduating 2027</div></div>
+    <div class="fact"><span>Languages</span><div>Python, C++, Java</div></div>
+    <div class="fact"><span>Interests</span><div>Software engineering, algorithms, data science and machine learning</div></div>
+    <div class="fact"><span>Based in</span><div>Sunderland and Durham, UK</div></div>
+  </div>
+</div></section>
+
+<style>
+.term{background:#061627;border:1px solid var(--line);border-radius:16px;overflow:hidden;max-width:980px}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#0b2238;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.bar i{width:12px;height:12px;border-radius:50%;background:#33506d}
+.bar i:first-child{background:var(--pink)}
+.out{height:340px;overflow-y:auto;padding:16px 18px;font:14px/1.65 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.out .c{color:var(--sky)}.out .k{color:var(--pink)}.out .m{color:var(--mute)}
+.in{display:flex;align-items:center;gap:10px;padding:10px 18px 16px;font:14px 'JetBrains Mono',monospace}
+.in label{color:var(--pink);white-space:nowrap}
+.in input{flex:1;background:transparent;border:0;color:var(--ink);font:16px 'JetBrains Mono',monospace;min-height:40px;outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{font:600 14px 'JetBrains Mono',monospace;min-height:40px}
+</style>
+<section class="band" id="terminal"><div class="wrap">
+  <h2>Ask the terminal</h2>
+  <div class="term">
+    <div class="bar"><i></i><i></i><i></i><span class="mono">ben@durham: ~</span></div>
+    <div class="out" id="out" aria-live="polite"></div>
+    <form class="in" id="tf"><label for="cmd">ben@durham:~$</label><input id="cmd" autocomplete="off" spellcheck="false" placeholder="type help and press Enter"></form>
+  </div>
+  <div class="chips" id="chips"></div>
+</div></section>
+
+<style>
+.skills{background:var(--bg2);border-block:1px solid var(--line)}
+.sk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 8px;font-size:20px;font-weight:600}
+.card p{margin:0;color:var(--mute);font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tags span{font:13px 'JetBrains Mono',monospace;color:var(--sky);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.sub{color:var(--mute);margin:30px 0 14px;font-size:15px}
+@media(max-width:900px){.sk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sk{grid-template-columns:1fr}}
+</style>
+<section class="band skills" id="skills"><div class="wrap">
+  <h2>Skills</h2>
+  <p class="sub" style="margin-top:0">Technical</p>
+  <div class="sk" id="tech"></div>
+  <p class="sub">Personal</p>
+  <div class="sk" id="pers"></div>
+</div></section>
+
+<style>
+.tl{position:relative;padding-left:32px;max-width:900px}
+.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.ev{position:relative;margin-bottom:34px}
+.ev::before{content:"";position:absolute;left:-31px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--sky)}
+.ev.now::before{border-color:var(--pink);background:var(--pink)}
+.ev h3{margin:0;font-size:21px;font-weight:600;line-height:1.3}
+.when{color:var(--mute);font-size:15px;margin:4px 0 8px}
+.when b{color:var(--ink);font-weight:600}
+.ev ul{margin:0;padding-left:20px;color:var(--mute)}
+.ev li{margin-bottom:4px}
+</style>
+<section class="band" id="education"><div class="wrap">
+  <h2>Education</h2>
+  <div class="tl" id="edu"></div>
+</div></section>
+
+<section class="band skills" id="experience"><div class="wrap">
+  <h2>Experience</h2>
+  <div class="tl" id="exp"></div>
+</div></section>
+
+<style>
+.contact .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end}
+.contact p{color:var(--mute);margin:0;max-width:50ch}
+.mail{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mail a{font:600 clamp(18px,2.4vw,26px) 'JetBrains Mono',monospace;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);padding:22px max(5vw,16px);color:var(--mute);font-size:14px;text-align:center}
+@media(max-width:760px){.contact .wrap{grid-template-columns:1fr}}
+</style>
+<section class="band contact" id="contact"><div class="wrap">
+  <div>
+    <h2>Let's talk</h2>
+    <p>I'm looking for opportunities in software engineering and data science. The quickest way to reach me is by email.</p>
+  </div>
+  <div class="mail"><a href="mailto:bencgyoung@outlook.com">bencgyoung@outlook.com</a><button id="copy">Copy</button></div>
+</div></section>
+<footer>© <span id="yr"></span> Ben Young · Sunderland, UK</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- content ---------- */
+const tech=[
+ {t:'Programming',d:'Confident writing code across several languages and paradigms.',g:['Python','C++','Java']},
+ {t:'Software development',d:'Using frameworks effectively to build bespoke software solutions, following software engineering practice.',g:['OOP','Functional','Testing']},
+ {t:'Data analysis',d:'Producing detailed data analysis reports using a range of techniques, including machine learning.',g:['Data science','Machine learning']}];
+const pers=[
+ {t:'Problem solving',d:'Finding solutions to technical and real-world problems with a thoughtful, systematic approach.'},
+ {t:'Collaboration',d:'Working effectively alone or in a team, communicating clearly, multitasking and consistently hitting deadlines.'},
+ {t:'Research',d:'Investigating complex problems and judging how emerging and established technologies are best used.'}];
+const edu=[
+ {h:'MEng (Hons) Computer Science',w:'Durham University',d:'2023 – Present',now:1,l:['Modules include Programming Paradigms, Software Engineering, Data Science, and Algorithms and Data Structures.','On track for a 2:1 or above. Graduation expected in 2027.','Member of Durham CompSoc and Durham University eSports and Gaming.']},
+ {h:'BSc Computer Science with Foundation',w:'Durham University',d:'2022 – 2023',l:['Foundation year, progressing onto the MEng programme.','Concepts, Methods and Theory for Computer Science, Physics and Data Science.']},
+ {h:'St. Robert of Newminster Catholic School & Sixth Form College',w:'',d:'2020 – 2022',l:['A-levels: IT, Mathematics, Business.']},
+ {h:'Grindon Hall Christian School',w:'',d:'2020',l:['GCSEs: 9 grades at 9–6, including Mathematics and English.']}];
+const exp=[
+ {h:'Independent Delivery Driver',w:'Amazon Flex',d:'Feb 2023 – Present',now:1,l:['Plan and complete delivery routes efficiently, meeting quotas and deadlines without compromising quality.','Adapt quickly to changing routes, traffic and conditions.','Maintain a high standard of work under time pressure, alongside full-time study.']}];
+
+$('tech').innerHTML=tech.map(s=>`<div class="card"><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p><div class="tags">${s.g.map(x=>`<span>${esc(x)}</span>`).join('')}</div></div>`).join('');
+$('pers').innerHTML=pers.map(s=>`<div class="card"><h3>${esc(s.t)}</h3><p>${esc(s.d)}</p></div>`).join('');
+const tl=a=>a.map(e=>`<div class="ev${e.now?' now':''}"><h3>${esc(e.h)}</h3><div class="when">${e.w?`<b>${esc(e.w)}</b> · `:''}${esc(e.d)}</div><ul>${e.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+$('edu').innerHTML=tl(edu);$('exp').innerHTML=tl(exp);
+$('yr').textContent=new Date().getFullYear();
+
+$('copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText('bencgyoung@outlook.com');e.target.textContent='Copied'}catch(_){e.target.textContent='Select the address to copy'}setTimeout(()=>e.target.textContent='Copy',2000)});
+
+/* ---------- pathfinding lab ---------- */
+const cv=$('cv'),box=$('grid'),ctx=cv.getContext('2d');
+const COLS=40,ROWS=25;
+let walls=new Uint8Array(COLS*ROWS),start=[3,12],goal=[36,12],state=null,timer=null;
+const idx=(x,y)=>y*COLS+x;
+function genMaze(){
+  walls=new Uint8Array(COLS*ROWS);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(Math.random()<.28)walls[idx(x,y)]=1;
+  walls[idx(...start)]=0;walls[idx(...goal)]=0;
+}
+function size(){const r=box.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw()}
+function draw(){
+  const W=box.clientWidth,H=box.clientHeight,cw=W/COLS,ch=H/ROWS;
+  ctx.fillStyle='#071d33';ctx.fillRect(0,0,W,H);
+  const vis=state?state.seen:null,path=state&&state.path?new Set(state.path):null;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const i=idx(x,y);let c=null;
+    if(walls[i])c='#d6e4f0';
+    else if(path&&path.has(i))c='#ff5c8a';
+    else if(vis&&vis[i]===2)c='rgba(143,211,255,.28)';
+    else if(vis&&vis[i]===1)c='rgba(143,211,255,.85)';
+    if(c){ctx.fillStyle=c;ctx.fillRect(x*cw+1,y*ch+1,cw-2,ch-2)}
+  }
+  ctx.strokeStyle='rgba(143,211,255,.06)';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=1;x<COLS;x++){ctx.moveTo(x*cw,0);ctx.lineTo(x*cw,H)}
+  for(let y=1;y<ROWS;y++){ctx.moveTo(0,y*ch);ctx.lineTo(W,y*ch)}ctx.stroke();
+  const dot=([x,y],c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x*cw+cw/2,y*ch+ch/2,Math.min(cw,ch)*.42,0,7);ctx.fill()};
+  dot(start,'#ffffff');dot(goal,'#ff5c8a');
+}
+const h=(i)=>{const x=i%COLS,y=(i/COLS)|0;return Math.abs(x-goal[0])+Math.abs(y-goal[1])};
+function solve(algo){
+  const N=COLS*ROWS,s=idx(...start),g=idx(...goal),dist=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),closed=new Uint8Array(N);
+  const order=[];let heap=[];
+  const push=(i,p)=>{heap.push([p,i]);let k=heap.length-1;while(k){const q=(k-1)>>1;if(heap[q][0]<=heap[k][0])break;[heap[q],heap[k]]=[heap[k],heap[q]];k=q}};
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let k=0;for(;;){let l=2*k+1,r=l+1,m=k;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return top};
+  dist[s]=0;push(s,0);let counter=0;
+  while(heap.length){
+    const [,u]=pop();if(closed[u])continue;closed[u]=1;order.push(u);if(u===g)break;
+    const x=u%COLS,y=(u/COLS)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=COLS||ny>=ROWS)continue;
+      const v=idx(nx,ny);if(walls[v]||closed[v])continue;
+      const nd=dist[u]+1;if(nd<dist[v]){dist[v]=nd;prev[v]=u;
+        const p=algo==='astar'?nd+h(v):algo==='greedy'?h(v):algo==='bfs'?++counter:nd;push(v,p)}
+    }
+  }
+  let path=null;if(closed[g]){path=[];for(let c=g;c!==-1;c=prev[c])path.unshift(c)}
+  return {order,path};
+}
+function run(){
+  clearInterval(timer);
+  const algo=$('algo').value,t0=performance.now(),{order,path}=solve(algo),ms=performance.now()-t0;
+  state={seen:new Uint8Array(COLS*ROWS),path:null};
+  $('st').textContent=ms<1?'<1 ms':ms.toFixed(1)+' ms';$('sp').textContent='…';
+  const finish=()=>{state.path=path;$('sv').textContent=order.length;$('sp').textContent=path?path.length-1:'none';draw()};
+  if(reduce){for(const i of order)state.seen[i]=2;finish();return}
+  let k=0;const step=Math.max(2,Math.ceil(order.length/90));
+  timer=setInterval(()=>{
+    for(let n=0;n<step&&k<order.length;n++,k++){if(k>0)state.seen[order[k-1]]=2;state.seen[order[k]]=1}
+    $('sv').textContent=k;draw();
+    if(k>=order.length){clearInterval(timer);state.seen[order[k-1]]=2;finish()}
+  },16);
+}
+let painting=null;
+const cell=e=>{const r=box.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*COLS),Math.floor((e.clientY-r.top)/r.height*ROWS)]};
+box.addEventListener('pointerdown',e=>{const [x,y]=cell(e);if(x<0||y<0||x>=COLS||y>=ROWS)return;const i=idx(x,y);if(i===idx(...start)||i===idx(...goal))return;
+  clearInterval(timer);state=null;painting=walls[i]?0:1;walls[i]=painting;box.setPointerCapture(e.pointerId);draw()});
+box.addEventListener('pointermove',e=>{if(painting===null)return;const [x,y]=cell(e);if(x<0||y<0||x>=COLS||y>=ROWS)return;const i=idx(x,y);if(i===idx(...start)||i===idx(...goal))return;walls[i]=painting;draw()});
+addEventListener('pointerup',()=>painting=null);
+$('run').addEventListener('click',run);
+$('maze').addEventListener('click',()=>{clearInterval(timer);state=null;genMaze();draw();run()});
+$('clear').addEventListener('click',()=>{clearInterval(timer);state=null;walls=new Uint8Array(COLS*ROWS);draw()});
+$('algo').addEventListener('change',run);
+const ro=new ResizeObserver(size);ro.observe(box);
+genMaze();size();
+let tries=0;while(!solve('astar').path&&tries++<20)genMaze();
+setTimeout(run,400);
+
+/* ---------- terminal ---------- */
+const out=$('out'),cmd=$('cmd'),hist=[];let hp=0;
+const C={
+ help:()=>`<span class="m">Available commands:</span>\n  <span class="c">about</span>       who I am\n  <span class="c">skills</span>      what I work with\n  <span class="c">education</span>   where I study\n  <span class="c">experience</span>  work history\n  <span class="c">contact</span>     how to reach me\n  <span class="c">algorithms</span>  about the visualiser above\n  <span class="c">clear</span>       clear the screen`,
+ about:()=>`Ben Young — MEng Computer Science student at Durham University.\nInterested in software engineering, algorithms and data science.\nGraduating 2027, on track for a 2:1 or above.`,
+ skills:()=>`<span class="k">languages</span>   Python, C++, Java\n<span class="k">areas</span>       software development, data analysis, machine learning\n<span class="k">personal</span>    problem solving, collaboration, research`,
+ education:()=>edu.map(e=>`<span class="c">${esc(e.d.padEnd(16))}</span>${esc(e.h)}${e.w?', '+esc(e.w):''}`).join('\n'),
+ experience:()=>exp.map(e=>`<span class="c">${esc(e.d)}</span>  ${esc(e.h)}, ${esc(e.w)}`).join('\n'),
+ contact:()=>`email  <a href="mailto:bencgyoung@outlook.com">bencgyoung@outlook.com</a>\nbased  Sunderland / Durham, UK`,
+ algorithms:()=>`The grid at the top runs real searches on a 40×25 maze using a binary heap.\n<span class="k">A*</span>        Dijkstra plus a Manhattan-distance heuristic. Optimal, explores less.\n<span class="k">Dijkstra</span>  explores by distance from the start. Optimal.\n<span class="k">BFS</span>       level by level. Optimal on unweighted grids.\n<span class="k">Greedy</span>    heads straight for the goal. Fast, but paths are not always shortest.`,
+ sudo:()=>`<span class="k">Permission granted.</span> Running hire-ben... see <span class="c">contact</span>.`,
+ ls:()=>`about.txt  skills.txt  education.txt  experience.txt  contact.txt`,
+ whoami:()=>`a visitor with great taste in candidates`};
+const print=(html)=>{out.insertAdjacentHTML('beforeend',html+'\n');out.scrollTop=out.scrollHeight};
+function exec(raw){
+  const c=raw.trim().toLowerCase();if(!c)return;hist.push(c);hp=hist.length;
+  print(`<span class="k">ben@durham:~$</span> ${esc(raw)}`);
+  if(c==='clear'){out.innerHTML='';return}
+  const key=c.split(/\s+/)[0].replace(/\.txt$/,'');const cat=c.startsWith('cat ')?c.slice(4).replace(/\.txt$/,''):null;
+  const f=C[cat||key];print(f?f():`<span class="m">command not found: ${esc(c)}. Try</span> <span class="c">help</span>`);
+}
+$('tf').addEventListener('submit',e=>{e.preventDefault();exec(cmd.value);cmd.value=''});
+cmd.addEventListener('keydown',e=>{if(e.key==='ArrowUp'&&hp>0){cmd.value=hist[--hp];e.preventDefault()}else if(e.key==='ArrowDown'){hp=Math.min(hist.length,hp+1);cmd.value=hist[hp]||'';e.preventDefault()}});
+$('chips').innerHTML=['help','about','skills','education','algorithms','contact'].map(c=>`<button type="button" data-c="${c}">${c}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)exec(b.dataset.c)});
+print(`<span class="m">Welcome. Type</span> <span class="c">help</span> <span class="m">to see what you can ask, or tap a command below.</span>`);
+}
+</script>
+</body>
+</html>
